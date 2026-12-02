@@ -1,0 +1,30 @@
+BUILD := build
+ISO_ROOT := $(BUILD)/iso
+KERNEL := $(BUILD)/kernel.elf
+ISO := $(BUILD)/SpongeOS.iso
+CC := gcc
+AS := gcc
+LD := ld
+CFLAGS := -m32 -std=gnu11 -O2 -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -Wall -Wextra -Ikernel/include
+ASFLAGS := -m32 -ffreestanding -fno-pic -fno-pie
+LDFLAGS := -m elf_i386 -T kernel/linker.ld -nostdlib
+
+.PHONY: all clean check
+all: $(ISO)
+$(BUILD):
+	mkdir -p $(BUILD)
+$(BUILD)/boot.o: boot/entry.S | $(BUILD)
+	$(AS) $(ASFLAGS) -c $< -o $@
+$(BUILD)/kernel.o: kernel/kernel.c kernel/include/terminal.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+$(KERNEL): $(BUILD)/boot.o $(BUILD)/kernel.o kernel/linker.ld
+	$(LD) $(LDFLAGS) -o $@ $(BUILD)/boot.o $(BUILD)/kernel.o
+$(ISO): $(KERNEL) boot/grub/grub.cfg
+	mkdir -p $(ISO_ROOT)/boot/grub
+	cp $(KERNEL) $(ISO_ROOT)/boot/kernel.elf
+	cp boot/grub/grub.cfg $(ISO_ROOT)/boot/grub/grub.cfg
+	grub-mkrescue -o $@ $(ISO_ROOT)
+check: $(KERNEL)
+	grub-file --is-x86-multiboot $(KERNEL)
+clean:
+	rm -rf $(BUILD)
