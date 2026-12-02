@@ -5,11 +5,11 @@ ISO := $(BUILD)/SpongeOS.iso
 CC := gcc
 AS := gcc
 LD := ld
-CFLAGS := -m32 -std=gnu11 -O2 -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -Wall -Wextra -Ikernel/include
+CFLAGS := -m32 -std=gnu11 -O2 -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -Wall -Wextra -Werror -Ikernel/include
 ASFLAGS := -m32 -ffreestanding -fno-pic -fno-pie
 LDFLAGS := -m elf_i386 -T kernel/linker.ld -nostdlib
 
-.PHONY: all clean check
+.PHONY: all clean check run
 all: $(ISO)
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -26,5 +26,9 @@ $(ISO): $(KERNEL) boot/grub/grub.cfg
 	grub-mkrescue -o $@ $(ISO_ROOT)
 check: $(KERNEL)
 	grub-file --is-x86-multiboot $(KERNEL)
+	readelf -h $(KERNEL) | grep -q 'Intel 80386'
+	 test -s $(ISO)
+run: $(ISO)
+	qemu-system-i386 -m 64M -cdrom $(ISO)
 clean:
 	rm -rf $(BUILD)
