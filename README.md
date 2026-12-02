@@ -4,13 +4,13 @@ SpongeOS is an experimental hobby operating system. This repository contains the
 
 ## Current status
 
-The current kernel is a small 32-bit x86 Multiboot prototype using VGA text output. It is not yet a graphical desktop and cannot run SpongeBob or SPA applications yet. C and Assembly are used only for the low-level bootstrap while the native language/compiler is developed.
+The current kernel is a small 32-bit x86 Multiboot prototype. It initializes VGA text output and a serial debug console, prints basic Multiboot memory information, and halts safely. It is not yet a graphical desktop and cannot run SpongeBob or SPA applications yet. C and Assembly are used for low-level bootstrap code while the native language/compiler is developed.
 
 ## Build
 
-On Debian/Ubuntu install: `sudo apt install build-essential gcc-multilib grub-pc-bin grub-common xorriso make`
+On Debian/Ubuntu install: `sudo apt install build-essential gcc-multilib grub-pc-bin grub-common xorriso mtools make qemu-system-x86`
 
-Run `make`. The ISO is generated at `build/SpongeOS.iso`.
+Run `make`. The ISO is generated at `build/SpongeOS.iso`. Run `make check` to validate the Multiboot kernel and ISO, or `make run` to launch it in QEMU.
 
 ## ISO from GitHub
 
@@ -27,8 +27,9 @@ SpongeBob source files use `.spc` and the planned native application package use
 ## Roadmap
 
 - [x] Initial bootable kernel prototype
-- [x] Automatic ISO build workflow
-- [ ] Keyboard input and terminal
+- [x] Automatic ISO build workflow with QEMU boot smoke test
+- [x] Serial debug output and boot memory summary
+- [ ] Interactive keyboard input and command shell
 - [ ] Memory management
 - [ ] Framebuffer graphics
 - [ ] Translucent desktop, clock, wallpaper and dock
