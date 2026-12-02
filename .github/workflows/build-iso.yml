@@ -1,32 +1,51 @@
 name: Build SpongeOS ISO
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
+    name: Compile, validate and package ISO
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-common xorriso
-      - name: Build kernel and ISO
+          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-common xorriso mtools qemu-system-x86
+
+      - name: Compile kernel and create ISO
         run: |
+          set -eux
           make clean
           make
           make check
           file build/kernel.elf build/SpongeOS.iso
+          sha256sum build/SpongeOS.iso | tee build/SpongeOS.iso.sha256
           ls -lh build/SpongeOS.iso
-      - name: Upload ISO artifact
+
+      - name: Boot smoke test in QEMU
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 12s qemu-system-i386 -m 64M -cdrom build/SpongeOS.iso -display none -serial stdio -no-reboot -no-shutdown 2>&1 | tee build/qemu-boot.log || test ${PIPESTATUS[0]} -eq 124
+          grep -q "Boot successful. Welcome!" build/qemu-boot.log
+
+      - name: Upload ISO and checksum
         uses: actions/upload-artifact@v4
         with:
           name: SpongeOS-ISO
-          path: build/SpongeOS.iso
+          path: |
+            build/SpongeOS.iso
+            build/SpongeOS.iso.sha256
           if-no-files-found: error
           retention-days: 30
