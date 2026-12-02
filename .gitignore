@@ -1,0 +1,7 @@
+build/
+*.o
+*.elf
+*.iso
+*.spa
+*.tmp
+.DS_Store
