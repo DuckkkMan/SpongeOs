@@ -15,7 +15,7 @@ $(BUILD):
 	mkdir -p $(BUILD)
 $(BUILD)/boot.o: boot/entry.S | $(BUILD)
 	$(AS) $(ASFLAGS) -c $< -o $@
-$(BUILD)/kernel.o: kernel/kernel.c kernel/include/terminal.h | $(BUILD)
+$(BUILD)/kernel.o: kernel/kernel.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 $(KERNEL): $(BUILD)/boot.o $(BUILD)/kernel.o kernel/linker.ld
 	$(LD) $(LDFLAGS) -o $@ $(BUILD)/boot.o $(BUILD)/kernel.o
@@ -24,10 +24,10 @@ $(ISO): $(KERNEL) boot/grub/grub.cfg
 	cp $(KERNEL) $(ISO_ROOT)/boot/kernel.elf
 	cp boot/grub/grub.cfg $(ISO_ROOT)/boot/grub/grub.cfg
 	grub-mkrescue -o $@ $(ISO_ROOT)
-check: $(KERNEL)
+check: $(KERNEL) $(ISO)
 	grub-file --is-x86-multiboot $(KERNEL)
 	readelf -h $(KERNEL) | grep -q 'Intel 80386'
-	 test -s $(ISO)
+	test -s $(ISO)
 run: $(ISO)
 	qemu-system-i386 -m 64M -cdrom $(ISO)
 clean:
