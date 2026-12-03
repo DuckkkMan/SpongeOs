@@ -2,7 +2,6 @@
 #include <stdint.h>
 
 #define MULTIBOOT_BOOTLOADER_MAGIC 0x2BADB002u
-#define MULTIBOOT_INFO_MEMORY (1u << 0)
 #define MULTIBOOT_INFO_FRAMEBUFFER (1u << 12)
 
 struct multiboot_info {
@@ -137,20 +136,20 @@ static void draw_icon(int x, int y, int size, int kind, uint32_t base)
 {
     rounded_rect(x, y, size, size, 10, base);
     uint32_t white = rgb(245,247,255);
-    if (kind == 0) { /* Finder-like face */
+    if (kind == 0) {
         rounded_rect(x+9,y+8,size-18,size-16,7,white);
         fill_rect(x+size/2-1,y+13,2,size-26,base);
         circle(x+size/2-7,y+size/2-3,2,base);
         circle(x+size/2+7,y+size/2-3,2,base);
-    } else if (kind == 1) { /* settings gear */
-        circle(x+size/2,y+size/2, size/4, white);
-        circle(x+size/2,y+size/2, size/10, base);
-    } else if (kind == 2) { /* terminal */
+    } else if (kind == 1) {
+        circle(x+size/2,y+size/2,size/4,white);
+        circle(x+size/2,y+size/2,size/10,base);
+    } else if (kind == 2) {
         draw_text(x+9,y+size/2-5,">_",white,2);
-    } else if (kind == 3) { /* app grid */
+    } else if (kind == 3) {
         for(int yy=0;yy<2;yy++) for(int xx=0;xx<2;xx++)
             rounded_rect(x+12+xx*14,y+12+yy*14,10,10,3,white);
-    } else { /* browser compass */
+    } else {
         circle(x+size/2,y+size/2,size/3,white);
         circle(x+size/2,y+size/2,size/4,base);
         fill_rect(x+size/2-2,y+size/2-11,4,22,white);
@@ -159,15 +158,12 @@ static void draw_icon(int x, int y, int size, int kind, uint32_t base)
 static void desktop_draw(void)
 {
     const uint32_t white=rgb(245,247,252), muted=rgb(176,187,207);
-    const uint32_t panel=rgb(30,39,59), panel2=rgb(42,53,76);
-    const uint32_t blue=rgb(20,105,220), cyan=rgb(65,180,225);
-    /* Deep blue-gray desktop; no wallpaper required. */
+    const uint32_t blue=rgb(20,105,220);
     for (uint32_t y=0; y<screen_h; ++y) {
         uint8_t shade=(uint8_t)(25u + (y*22u)/(screen_h ? screen_h : 1u));
         uint32_t c=rgb((uint8_t)(shade-8u),(uint8_t)(shade+7u),(uint8_t)(shade+28u));
         for(uint32_t x=0;x<screen_w;++x) pixel((int)x,(int)y,c);
     }
-    /* Menu bar */
     fill_rect(0,0,(int)screen_w,34,rgb(18,25,40));
     draw_text(18,11,"SPONGEOS",white,1);
     draw_text(112,11,"FILE",muted,1);
@@ -176,9 +172,9 @@ static void desktop_draw(void)
     draw_text(240,11,"WINDOW",muted,1);
     draw_text((int)screen_w-190,11,"WIFI  SOUND  10:24",white,1);
 
-    /* Desktop window */
     int ww=(int)screen_w*58/100, wh=(int)screen_h*55/100;
-    if(ww<440) ww=440; if(wh<300) wh=300;
+    if (ww < 440) ww = 440;
+    if (wh < 300) wh = 300;
     int wx=((int)screen_w-ww)/2, wy=((int)screen_h-wh)/2-10;
     rounded_rect(wx+4,wy+7,ww,wh,12,rgb(13,18,29));
     rounded_rect(wx,wy,ww,wh,12,rgb(235,239,247));
@@ -196,7 +192,6 @@ static void desktop_draw(void)
     draw_text(wx+58,wy+220,"GET STARTED",white,1);
     draw_text(wx+34,wy+wh-28,"SYSTEM VERSION 0.2 - EARLY BUILD",rgb(120,132,153),1);
 
-    /* Dock */
     int dock_w=330, dock_h=76, dock_x=((int)screen_w-dock_w)/2, dock_y=(int)screen_h-dock_h-18;
     rounded_rect(dock_x,dock_y,dock_w,dock_h,18,rgb(32,43,64));
     draw_icon(dock_x+16,dock_y+13,50,0,rgb(70,150,235));
@@ -204,7 +199,6 @@ static void desktop_draw(void)
     draw_icon(dock_x+140,dock_y+13,50,2,rgb(38,42,53));
     draw_icon(dock_x+202,dock_y+13,50,3,rgb(135,91,210));
     draw_icon(dock_x+264,dock_y+13,50,4,rgb(35,155,130));
-    /* Simple pointer */
     int mx=(int)screen_w/2+ww/2-35, my=wy+wh/2+35;
     for(int i=0;i<15;i++) for(int j=0;j<=i/2;j++)
         pixel(mx+j,my+i,white);
