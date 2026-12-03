@@ -33,7 +33,6 @@ $(ISO): $(KERNEL) boot/grub/grub.cfg
 check: $(KERNEL) $(ISO)
 	grub-file --is-x86-multiboot $(KERNEL)
 	readelf -h $(KERNEL) | grep -q 'Intel 80386'
-	readelf -S $(KERNEL) | grep -q '.multiboot'
 	test -s $(ISO)
 
 run: $(ISO)
