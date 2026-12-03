@@ -32,7 +32,6 @@ jobs:
           ls -lh build/SpongeOS.iso
           test -s build/SpongeOS.iso
           test "$(stat -c%s build/SpongeOS.iso)" -lt 100000000
-          # Confirm that the ISO contains both BIOS and UEFI El Torito boot entries.
           xorriso -indev build/SpongeOS.iso -report_el_torito plain | tee build/el-torito.log
           grep -qi 'BIOS' build/el-torito.log
           grep -qi 'UEFI' build/el-torito.log
@@ -41,8 +40,10 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          set +e
           timeout 15s qemu-system-i386 -m 128M -cdrom build/SpongeOS.iso -display none -monitor none -serial stdio -no-reboot -no-shutdown 2>&1 | tee build/qemu-bios.log
           status=${PIPESTATUS[0]}
+          set -e
           if [ "$status" -ne 124 ] && [ "$status" -ne 0 ]; then exit "$status"; fi
           grep -q "Boot successful. Welcome!" build/qemu-bios.log
 
@@ -55,12 +56,14 @@ jobs:
           test -n "$OVMF_CODE"
           test -n "$OVMF_VARS"
           cp "$OVMF_VARS" build/OVMF_VARS.fd
+          set +e
           timeout 20s qemu-system-x86_64 -machine q35 -m 128M \
             -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
             -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
             -cdrom build/SpongeOS.iso -display none -monitor none -serial stdio \
             -no-reboot -no-shutdown 2>&1 | tee build/qemu-uefi.log
           status=${PIPESTATUS[0]}
+          set -e
           if [ "$status" -ne 124 ] && [ "$status" -ne 0 ]; then exit "$status"; fi
           grep -q "Boot successful. Welcome!" build/qemu-uefi.log
 
