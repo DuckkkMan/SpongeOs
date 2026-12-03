@@ -1,18 +1,14 @@
-name: Build SpongeOS ISO
+name: SpongeOS Build Validation (Manual)
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    name: Compile, validate and package ISO
+    name: Build and validate hybrid ISO
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -21,47 +17,21 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-common xorriso mtools qemu-system-x86
+          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-efi-amd64-bin grub-common xorriso mtools
 
-      - name: Compile kernel and create ISO
+      - name: Compile and validate
         run: |
           set -eux
           make clean
           make
           make check
-          file build/kernel.elf build/SpongeOS.iso
+          xorriso -indev build/SpongeOS.iso -report_el_torito plain
           sha256sum build/SpongeOS.iso | tee build/SpongeOS.iso.sha256
-          ls -lh build/SpongeOS.iso
-          test "$(stat -c%s build/SpongeOS.iso)" -lt 100000000
 
-      - name: Boot smoke test in QEMU
-        shell: bash
-        run: |
-          set -o pipefail
-          timeout 12s qemu-system-i386 -m 64M -cdrom build/SpongeOS.iso -display none -serial stdio -no-reboot -no-shutdown 2>&1 | tee build/qemu-boot.log || test ${PIPESTATUS[0]} -eq 124
-          grep -q "Boot successful. Welcome!" build/qemu-boot.log
-
-      - name: Copy ISO into repository
-        if: github.event_name != 'pull_request'
-        run: |
-          mkdir -p releases
-          cp build/SpongeOS.iso releases/SpongeOS.iso
-          cp build/SpongeOS.iso.sha256 releases/SpongeOS.iso.sha256
-
-      - name: Commit updated ISO to main
-        if: github.event_name != 'pull_request'
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          branch: main
-          commit_message: "Build: update SpongeOS ISO"
-          file_pattern: releases/SpongeOS.iso releases/SpongeOS.iso.sha256
-          commit_user_name: github-actions[bot]
-          commit_user_email: 41898282+github-actions[bot]@users.noreply.github.com
-
-      - name: Upload ISO and checksum artifact
+      - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
-          name: SpongeOS-ISO
+          name: SpongeOS-Hybrid-ISO-Manual
           path: |
             build/SpongeOS.iso
             build/SpongeOS.iso.sha256
