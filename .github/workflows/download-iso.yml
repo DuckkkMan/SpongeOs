@@ -10,18 +10,18 @@ permissions:
 
 jobs:
   build-and-upload:
-    name: Build ISO and publish download
+    name: Build and test BIOS + UEFI ISO
     runs-on: ubuntu-latest
     steps:
       - name: Checkout SpongeOS
         uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Install build tools and UEFI firmware
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-common xorriso mtools
+          sudo apt-get install -y build-essential gcc-multilib grub-pc-bin grub-efi-amd64-bin grub-common xorriso mtools qemu-system-x86 ovmf
 
-      - name: Compile and validate ISO
+      - name: Compile and create hybrid ISO
         run: |
           set -eux
           make clean
@@ -32,11 +32,42 @@ jobs:
           ls -lh build/SpongeOS.iso
           test -s build/SpongeOS.iso
           test "$(stat -c%s build/SpongeOS.iso)" -lt 100000000
+          # Confirm that the ISO contains both BIOS and UEFI El Torito boot entries.
+          xorriso -indev build/SpongeOS.iso -report_el_torito plain | tee build/el-torito.log
+          grep -qi 'BIOS' build/el-torito.log
+          grep -qi 'UEFI' build/el-torito.log
 
-      - name: Upload downloadable ISO
+      - name: Test BIOS boot in QEMU
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 15s qemu-system-i386 -m 128M -cdrom build/SpongeOS.iso -display none -monitor none -serial stdio -no-reboot -no-shutdown 2>&1 | tee build/qemu-bios.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 124 ] && [ "$status" -ne 0 ]; then exit "$status"; fi
+          grep -q "Boot successful. Welcome!" build/qemu-bios.log
+
+      - name: Test UEFI boot in QEMU
+        shell: bash
+        run: |
+          set -euxo pipefail
+          OVMF_CODE="$(find /usr/share/OVMF -maxdepth 1 -type f -name 'OVMF_CODE*.fd' | sort | head -n1)"
+          OVMF_VARS="$(find /usr/share/OVMF -maxdepth 1 -type f -name 'OVMF_VARS*.fd' | sort | head -n1)"
+          test -n "$OVMF_CODE"
+          test -n "$OVMF_VARS"
+          cp "$OVMF_VARS" build/OVMF_VARS.fd
+          timeout 20s qemu-system-x86_64 -machine q35 -m 128M \
+            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+            -drive if=pflash,format=raw,file=build/OVMF_VARS.fd \
+            -cdrom build/SpongeOS.iso -display none -monitor none -serial stdio \
+            -no-reboot -no-shutdown 2>&1 | tee build/qemu-uefi.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 124 ] && [ "$status" -ne 0 ]; then exit "$status"; fi
+          grep -q "Boot successful. Welcome!" build/qemu-uefi.log
+
+      - name: Upload downloadable hybrid ISO
         uses: actions/upload-artifact@v4
         with:
-          name: SpongeOS-ISO-Download
+          name: SpongeOS-Hybrid-ISO-BIOS-UEFI
           path: |
             build/SpongeOS.iso
             build/SpongeOS.iso.sha256
