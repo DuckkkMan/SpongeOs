@@ -36,6 +36,18 @@ jobs:
           grep -qi 'BIOS' build/el-torito.log
           grep -qi 'UEFI' build/el-torito.log
 
+      # Publish immediately after a successful build, so a boot-test failure
+      # does not hide the ISO or its diagnostic logs from the user.
+      - name: Upload downloadable hybrid ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpongeOS-Hybrid-ISO-BIOS-UEFI-TESTING
+          path: |
+            build/SpongeOS.iso
+            build/SpongeOS.iso.sha256
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Test BIOS boot in QEMU
         shell: bash
         run: |
@@ -48,6 +60,7 @@ jobs:
           grep -q "Boot successful. Welcome!" build/qemu-bios.log
 
       - name: Test UEFI boot in QEMU
+        if: always()
         shell: bash
         run: |
           set -euxo pipefail
@@ -67,12 +80,14 @@ jobs:
           if [ "$status" -ne 124 ] && [ "$status" -ne 0 ]; then exit "$status"; fi
           grep -q "Boot successful. Welcome!" build/qemu-uefi.log
 
-      - name: Upload downloadable hybrid ISO
+      - name: Upload boot diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SpongeOS-Hybrid-ISO-BIOS-UEFI
+          name: SpongeOS-Boot-Diagnostics
           path: |
-            build/SpongeOS.iso
-            build/SpongeOS.iso.sha256
-          if-no-files-found: error
+            build/el-torito.log
+            build/qemu-bios.log
+            build/qemu-uefi.log
+          if-no-files-found: ignore
           retention-days: 30
