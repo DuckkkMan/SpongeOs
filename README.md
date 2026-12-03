@@ -10,22 +10,24 @@ The desktop currently uses a built-in dark gradient, so no wallpaper file is req
 
 ## Build
 
-On Debian/Ubuntu install: \`sudo apt install build-essential gcc-multilib grub-pc-bin grub-common xorriso mtools make qemu-system-x86\`
+On Debian/Ubuntu install:
 
-Run \`make\`. The ISO is generated at \`build/SpongeOS.iso\`. Run \`make check\` to validate the Multiboot kernel and ISO, or \`make run\` to launch it in QEMU.
+`sudo apt install build-essential gcc-multilib grub-pc-bin grub-efi-amd64-bin grub-common xorriso mtools make qemu-system-x86`
+
+Run `make`. The ISO is generated at `build/SpongeOS.iso`. With both GRUB BIOS and EFI packages installed, `grub-mkrescue` creates a hybrid ISO with BIOS and x86_64 UEFI boot entries. Run `make check` to validate the Multiboot kernel and ISO, or `make run` to launch it in QEMU (BIOS mode).
 
 ## ISO from GitHub
 
-Every push to \`main\` triggers the Build SpongeOS ISO workflow. When it succeeds, open the repository Actions tab, select the latest successful run, and download the \`SpongeOS-ISO\` artifact. Artifacts are retained for 30 days.
+Every push to `main` runs **Download SpongeOS ISO**. When the workflow succeeds, open the repository Actions tab, select the successful run, and download the `SpongeOS-Hybrid-ISO-BIOS-UEFI` artifact. It contains one ISO that can boot in Legacy BIOS or x86_64 UEFI mode, plus its SHA-256 checksum. Artifacts are retained for 30 days. The workflow tests both boot paths in QEMU before publishing the artifact.
 
 ## Language
 
-SpongeBob source files use \`.spc\` and the planned native application package uses \`.spa\`. See \`SpongeBob/LANGUAGE.md\`. The compiler/runtime are not implemented yet.
+SpongeBob source files use `.spc` and the planned native application package uses `.spa`. See `SpongeBob/LANGUAGE.md`. The compiler/runtime are not implemented yet.
 
 ## Roadmap
 
 - [x] Initial bootable kernel prototype
-- [x] Automatic ISO build workflow with QEMU boot smoke test
+- [x] Automatic ISO build workflow
 - [x] Serial debug output
 - [x] First framebuffer desktop preview (menu bar, welcome window, dock)
 - [ ] Keyboard and mouse drivers
